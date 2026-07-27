@@ -1,4 +1,5 @@
 use crate::error::ViuResult;
+use crate::printer::sixel_util::get_font_size;
 use crate::printer::{adjust_offset, find_best_fit, Printer, ReadKey};
 use crate::Config;
 use image::{imageops::FilterType, DynamicImage, GenericImageView};
@@ -19,9 +20,14 @@ impl Printer for SixelPrinter {
     ) -> ViuResult<(u32, u32)> {
         let (w, h) = find_best_fit(img, config.width, config.height);
 
+        let (font_x, font_y) = get_font_size();
+
         //TODO: the max 1000 width is an xterm bug workaround, other terminals may not be affected
-        let resized_img =
-            img.resize_exact(std::cmp::min(6 * w, 1000), 12 * h, FilterType::Triangle);
+        let resized_img = img.resize_exact(
+            std::cmp::min(font_x * w, 1000),
+            font_y * h,
+            FilterType::Triangle,
+        );
 
         let (width, height) = resized_img.dimensions();
 

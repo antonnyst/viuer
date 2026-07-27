@@ -1,6 +1,7 @@
 use crate::printer::ReadKey;
 use crate::ViuResult;
 use console::{Key, Term};
+use ioctl_rs::{ioctl, TIOCGWINSZ};
 use std::io::Write;
 use std::sync::LazyLock;
 
@@ -43,6 +44,27 @@ fn check_sixel_support() -> bool {
     let mut stdout = std::io::stdout();
     let stdin = Term::stdout();
     check_device_attrs(&stdin, &mut stdout).unwrap_or(false)
+}
+
+/// Gets the terminal font size in (width, height) if available,
+/// otherwise default to 6x12
+pub fn get_font_size() -> (u32, u32) {
+    // Determine size of window both in pixels and chars
+    let (rows, cols, xpixels, ypixels) = unsafe {
+        let mut query: (u16, u16, u16, u16) = (0, 0, 0, 0);
+        ioctl(1, TIOCGWINSZ, &mut query);
+        query
+    };
+
+    // Determine font size.
+    if cols == 0 || rows == 0 || xpixels == 0 || ypixels == 0 {
+        (6, 12)
+    } else {
+        (
+            std::cmp::max(1, xpixels / cols) as u32,
+            std::cmp::max(1, ypixels / rows) as u32,
+        )
+    }
 }
 
 #[cfg(test)]
